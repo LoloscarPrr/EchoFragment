@@ -3,9 +3,10 @@ name: Android Playtest APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/visual-safe-weapon-combat-v050, fix/ruinas-del-eco-tiling-v052, feature/portador-weapon-visual-v053]
+    branches: [main, feature/visual-safe-weapon-combat-v050, fix/ruinas-del-eco-tiling-v052, feature/portador-weapon-visual-v053, feature/bow-single-button-approved-frames-v054]
     paths:
       - "scripts/**"
+      - "assets/player/portador_bow_v054/**"
       - "scenes/**"
       - "project.godot"
       - "export_presets.cfg"
@@ -33,6 +34,13 @@ jobs:
           test -f /root/debug.keystore
           test -f ~/.config/godot/editor_settings-4.3.tres
 
+      - name: Verify the two exact approved bow sprite atlases
+        run: |
+          test -s assets/player/portador_bow_v054/combo.png
+          test -s assets/player/portador_bow_v054/charged.png
+          echo '4fa22dfe9e95536b390fa016359f39f7cfc63cc6c125a660232a9a6d2a71b6f3  assets/player/portador_bow_v054/combo.png' | sha256sum -c -
+          echo '0126471471efc25c78d34a015e9a943921f5cf6e36e5e96ffc2fcc179a2b02ec  assets/player/portador_bow_v054/charged.png' | sha256sum -c -
+
       - name: Validate project
         run: |
           godot --headless --path . --editor --quit
@@ -44,14 +52,14 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           mkdir -p build
-          godot --headless --verbose --path . --export-debug "Android Playtest" build/EchoFragment-0.5.3.apk
-          test -s build/EchoFragment-0.5.3.apk
-          ls -lh build/EchoFragment-0.5.3.apk
+          godot --headless --verbose --path . --export-debug "Android Playtest" build/EchoFragment-0.5.4.apk
+          test -s build/EchoFragment-0.5.4.apk
+          ls -lh build/EchoFragment-0.5.4.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: EchoFragment-0.5.3-APK
-          path: build/EchoFragment-0.5.3.apk
+          name: EchoFragment-0.5.4-APK
+          path: build/EchoFragment-0.5.4.apk
           if-no-files-found: error
           retention-days: 30
