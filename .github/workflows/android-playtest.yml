@@ -38,7 +38,6 @@ jobs:
         run: |
           test -s assets/player/portador_bow_v054/combo.png
           test -s assets/player/portador_bow_v054/charged.png
-          file assets/player/portador_bow_v054/*.png
           # Do not publish an APK with the old fallback art.
           python3 - <<'PY'
           import struct
