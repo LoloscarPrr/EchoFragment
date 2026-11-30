@@ -2,7 +2,7 @@ name: Godot Check
 
 on:
   push:
-    branches: [main, feature/visual-safe-weapon-combat-v050, fix/ruinas-del-eco-tiling-v052, feature/portador-weapon-visual-v053, feature/bow-single-button-approved-frames-v054]
+    branches: [main, feature/visual-safe-weapon-combat-v050, fix/ruinas-del-eco-tiling-v052, feature/portador-weapon-visual-v053, feature/bow-single-button-approved-frames-v054, refactor/clean-architecture-phase-00-bow-rules]
   pull_request:
     branches: [main, feature/bow-combat-v042]
 
@@ -74,3 +74,7 @@ jobs:
       - name: Verify single-button archer melee combo and charge
         run: |
           timeout 50s ./Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://tests/bow_single_button_test.gd
+
+      - name: Test Clean Architecture isolated bow decision rules
+        run: |
+          timeout 50s ./Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://tests/clean_architecture_bow_rules_test.gd

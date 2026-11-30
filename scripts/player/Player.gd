@@ -475,38 +475,43 @@ func get_bow_charge_fraction() -> float:
 
 
 func _attack_bow(now: float) -> void:
-	# Context-sensitive one-button bow:
-	# tap 1: a close-range PUNCH (never stab with an arrow);
-	# tap 2: a knockback KICK; tap 3: a quick ARROW SHOT.
-	# If no enemy is close, any short tap fires an arrow directly.
-	var in_combo := now <= _bow_combo_deadline
-	if in_combo and _bow_combo_step == BowCombo.PUSH_KICK:
-		if not _spend_stamina(12.0):
+	# Phase 00: BowCombo owns the contextual decision; Player only executes
+	# stamina, animation, hitboxes and projectile side effects.
+	# This is intentionally the same single-button behavior as v0.5.4.
+	var step := BowCombo.next_step(
+		_bow_combo_step,
+		now,
+		_bow_combo_deadline,
+		_bow_target_in_melee_range()
+	)
+	match step:
+		BowCombo.FINISHER_SHOT:
+			if not _spend_stamina(12.0):
+				return
+			_bow_combo_step = BowCombo.FINISHER_SHOT
+			combo_changed.emit(_bow_combo_step)
+			_queue_bow_shot(now, true)
 			return
-		_bow_combo_step = BowCombo.FINISHER_SHOT
-		combo_changed.emit(_bow_combo_step)
-		_queue_bow_shot(now, true)
-		return
-	if in_combo and _bow_combo_step == BowCombo.PUNCH_COMBO:
-		if not _spend_stamina(7.0):
+		BowCombo.PUSH_KICK:
+			if not _spend_stamina(7.0):
+				return
+			_bow_combo_step = BowCombo.PUSH_KICK
+			_attack_locked_until = now + 0.36
+			animation_controller.play_weapon_action(&"bow_kick")
+			_queue_bow_melee(now, 0.13, 18, 480.0, 62.0)
+		BowCombo.PUNCH_COMBO:
+			if not _spend_stamina(5.0):
+				return
+			_bow_combo_step = BowCombo.PUNCH_COMBO
+			_attack_locked_until = now + 0.31
+			animation_controller.play_weapon_action(&"bow_punch")
+			_queue_bow_melee(now, 0.13, 15, 85.0, 48.0)
+		_:
+			if not _spend_stamina(12.0):
+				return
+			_reset_bow_combo()
+			_queue_bow_shot(now, false)
 			return
-		_bow_combo_step = BowCombo.PUSH_KICK
-		_attack_locked_until = now + 0.36
-		animation_controller.play_weapon_action(&"bow_kick")
-		_queue_bow_melee(now, 0.13, 18, 480.0, 62.0)
-	elif _bow_target_in_melee_range():
-		if not _spend_stamina(5.0):
-			return
-		_bow_combo_step = BowCombo.PUNCH_COMBO
-		_attack_locked_until = now + 0.31
-		animation_controller.play_weapon_action(&"bow_punch")
-		_queue_bow_melee(now, 0.13, 15, 85.0, 48.0)
-	else:
-		if not _spend_stamina(12.0):
-			return
-		_reset_bow_combo()
-		_queue_bow_shot(now, false)
-		return
 	_bow_combo_deadline = now + bow_combo_window
 	combo_changed.emit(_bow_combo_step)
 
