@@ -457,7 +457,7 @@ func _process_queued_bow_shot(now: float) -> void:
 	var is_finisher := _bow_queued_finisher
 	_bow_queued_charge = -1.0
 	_bow_queued_finisher = false
-	if not _spend_stamina(12.0 + 6.0 * charge):
+	if not _spend_stamina(BowAttackRules.stamina_cost(BowCombo.FINISHER_SHOT, charge)):
 		_reset_bow_combo()
 		return
 	if is_finisher:
@@ -486,28 +486,30 @@ func _attack_bow(now: float) -> void:
 	)
 	match step:
 		BowCombo.FINISHER_SHOT:
-			if not _spend_stamina(12.0):
+			if not _spend_stamina(BowAttackRules.stamina_cost(BowCombo.FINISHER_SHOT)):
 				return
 			_bow_combo_step = BowCombo.FINISHER_SHOT
 			combo_changed.emit(_bow_combo_step)
 			_queue_bow_shot(now, true)
 			return
 		BowCombo.PUSH_KICK:
-			if not _spend_stamina(7.0):
+			if not _spend_stamina(BowAttackRules.stamina_cost(BowCombo.PUSH_KICK)):
 				return
 			_bow_combo_step = BowCombo.PUSH_KICK
-			_attack_locked_until = now + 0.36
+			var kick := BowAttackRules.melee_data(BowCombo.PUSH_KICK)
+			_attack_locked_until = now + float(kick["lock_seconds"])
 			animation_controller.play_weapon_action(&"bow_kick")
-			_queue_bow_melee(now, 0.13, 18, 480.0, 62.0)
+			_queue_bow_melee(now, float(kick["delay"]), int(kick["damage"]), float(kick["knockback"]), float(kick["reach"]))
 		BowCombo.PUNCH_COMBO:
-			if not _spend_stamina(5.0):
+			if not _spend_stamina(BowAttackRules.stamina_cost(BowCombo.PUNCH_COMBO)):
 				return
 			_bow_combo_step = BowCombo.PUNCH_COMBO
-			_attack_locked_until = now + 0.31
+			var punch := BowAttackRules.melee_data(BowCombo.PUNCH_COMBO)
+			_attack_locked_until = now + float(punch["lock_seconds"])
 			animation_controller.play_weapon_action(&"bow_punch")
-			_queue_bow_melee(now, 0.13, 15, 85.0, 48.0)
+			_queue_bow_melee(now, float(punch["delay"]), int(punch["damage"]), float(punch["knockback"]), float(punch["reach"]))
 		_:
-			if not _spend_stamina(12.0):
+			if not _spend_stamina(BowAttackRules.stamina_cost(BowCombo.FINISHER_SHOT)):
 				return
 			_reset_bow_combo()
 			_queue_bow_shot(now, false)
@@ -553,21 +555,18 @@ func _queue_bow_melee(now: float, delay: float, damage: int, knockback: float, r
 
 func _queue_bow_shot(now: float, finisher: bool = false, charge: float = 0.0) -> void:
 	animation_controller.set_state(&"bow_shot")
-	var recovery := 0.46 if finisher else 0.48
-	if progression.has_skill(&"bow_quickdraw"):
-		recovery = 0.38 if finisher else 0.36
-	_attack_locked_until = now + recovery
-	var base_damage := (34 if finisher else 28) if progression.has_skill(&"bow_piercing") else (26 if finisher else 20)
-	_bow_projectile_damage = BowCharge.damage(base_damage, charge)
-	_bow_projectile_speed = BowCharge.speed(780.0 if progression.has_skill(&"bow_piercing") else 650.0, charge)
-	_bow_projectile_knockback = BowCharge.knockback((220.0 if finisher else 160.0) if progression.has_skill(&"bow_piercing") else (200.0 if finisher else 130.0), charge)
+	var piercing := progression.has_skill(&"bow_piercing")
+	var quickdraw := progression.has_skill(&"bow_quickdraw")
+	var finisher_skill := progression.has_skill(&"bow_finisher")
+	var config := BowAttackRules.shot_data(finisher, charge, piercing, quickdraw, finisher_skill)
+	_attack_locked_until = now + float(config["recovery"])
+	_bow_projectile_damage = int(config["damage"])
+	_bow_projectile_speed = float(config["speed"])
+	_bow_projectile_knockback = float(config["knockback"])
 	_bow_projectile_charge = charge
 	_bow_visual_last_charge = charge
-	_bow_projectile_pierce = WeaponActionRules.bow_piercing(charge, progression.has_skill(&"bow_piercing"))
-	if finisher and progression.has_skill(&"bow_finisher"):
-		_bow_projectile_damage += 12
-		_bow_projectile_speed += 65.0
-	_bow_projectile_queued_at = now + (0.11 if progression.has_skill(&"bow_quickdraw") else 0.17)
+	_bow_projectile_pierce = WeaponActionRules.bow_piercing(charge, piercing)
+	_bow_projectile_queued_at = now + float(config["spawn_delay"])
 
 
 func _process_pending_bow_attack(now: float) -> void:
