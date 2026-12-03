@@ -367,33 +367,27 @@ func _try_attack(now: float) -> void:
 func _attack_sword(now: float) -> void:
 	animation_controller.start_light_attack()
 	_sword_hit_committed = false
-	if now - _last_attack_time <= combo_window:
-		_combo_step = (_combo_step % 3) + 1
-	else:
-		_combo_step = 1
+	_combo_step = SwordAttackRules.next_combo_step(_combo_step, now, _last_attack_time, combo_window)
 	_last_attack_time = now
 	combo_changed.emit(_combo_step)
 
-	var finisher_damage := 46 if progression.has_skill(&"sword_riposte") else 34
-	var damage_values := [18, 22, finisher_damage]
-	var lock_values := [0.24, 0.28, 0.40]
-	var reach_values := [58.0, 64.0, 72.0]
-	var base_bonus := 4 if progression.has_skill(&"sword_edge") else 0
-	var final_bonus := 14 if _combo_step == 3 and progression.has_skill(&"sword_finale") else 0
-	hitbox.damage = damage_values[_combo_step - 1] + base_bonus + final_bonus
-	hitbox.knockback = 180.0 + (_combo_step * 35.0)
-	if progression.has_skill(&"sword_stagger"):
-		hitbox.knockback += 60.0
-	if _combo_step == 3 and progression.has_skill(&"sword_riposte"):
-		hitbox.knockback += 80.0
-	hitbox.position.x = reach_values[_combo_step - 1] * facing
-	_attack_locked_until = now + lock_values[_combo_step - 1]
+	var attack := SwordAttackRules.attack_data(
+		_combo_step,
+		progression.has_skill(&"sword_riposte"),
+		progression.has_skill(&"sword_edge"),
+		progression.has_skill(&"sword_stagger"),
+		progression.has_skill(&"sword_finale")
+	)
+	hitbox.damage = int(attack["damage"])
+	hitbox.knockback = float(attack["knockback"])
+	hitbox.position.x = float(attack["reach"]) * facing
+	var lock_seconds := float(attack["lock_seconds"])
+	_attack_locked_until = now + lock_seconds
 
-	var angles := [0.18, -0.26, 0.42]
 	var tween := create_tween()
 	visual.rotation = 0.0
-	tween.tween_property(visual, "rotation", angles[_combo_step - 1] * facing, 0.07)
-	tween.tween_property(visual, "rotation", 0.0, lock_values[_combo_step - 1] - 0.07)
+	tween.tween_property(visual, "rotation", float(attack["visual_angle"]) * facing, 0.07)
+	tween.tween_property(visual, "rotation", 0.0, lock_seconds - 0.07)
 
 func _attack_daggers(now: float) -> void:
 	var dagger_cost := 5.0 if progression.has_skill(&"daggers_flurry") else 8.0
