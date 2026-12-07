@@ -2,7 +2,7 @@ name: Godot Check
 
 on:
   push:
-    branches: [main, feature/visual-safe-weapon-combat-v050, fix/ruinas-del-eco-tiling-v052, feature/portador-weapon-visual-v053, feature/bow-single-button-approved-frames-v054, refactor/clean-architecture-phase-00-bow-rules, refactor/clean-architecture-phase-01-bow-balancing, refactor/clean-architecture-phase-02-sword]
+    branches: [main, feature/visual-safe-weapon-combat-v050, fix/ruinas-del-eco-tiling-v052, feature/portador-weapon-visual-v053, feature/bow-single-button-approved-frames-v054, refactor/clean-architecture-phase-00-bow-rules, refactor/clean-architecture-phase-01-bow-balancing, refactor/clean-architecture-phase-02-sword, refactor/clean-architecture-phase-02-daggers-staff]
   pull_request:
     branches: [main, feature/bow-combat-v042]
 
@@ -86,3 +86,7 @@ jobs:
       - name: Test Phase 02 sword domain rules
         run: |
           timeout 50s ./Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://tests/sword_attack_rules_test.gd
+
+      - name: Test Phase 02 daggers and staff pure rules
+        run: |
+          timeout 50s ./Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://tests/daggers_staff_attack_rules_test.gd
