@@ -633,34 +633,35 @@ func _spawn_projectile(scene: PackedScene, damage: int, speed: float, knockback:
 		projectile.scale *= 1.0 + charge * 0.45
 
 func _update_visual(delta: float) -> void:
-	# Switch only the drawing layer; keep movement, attack hitboxes and timing.
-	var sword_equipped := weapon_mode == WeaponMode.SWORD
+	# Presentation policy chooses one renderer and the effective animation.
+	# Player keeps references to nodes and applies scene-side effects.
 	var rig_ready := enable_articulated_visual and is_instance_valid(articulated_visual) and articulated_visual.art_loaded
-	var show_canonical := sword_equipped and not rig_ready and is_instance_valid(canonical_visual)
+	var layers := PortadorVisualPolicy.visible_layers(weapon_mode, rig_ready)
 	if is_instance_valid(articulated_visual):
-		articulated_visual.visible = rig_ready
+		articulated_visual.visible = bool(layers["articulated"])
 		if rig_ready:
-			# Dodge runs on physical time, independently of the animation controller.
-			var animation_state: StringName = animation_controller.state
-			var animation_progress := animation_controller.state_progress()
-			var now := Time.get_ticks_msec() / 1000.0
-			if now < _dodge_until:
-				animation_state = &"dodge"
-				var duration := dodge_duration + (0.05 if progression.has_skill(&"cunning_step") else 0.0)
-				animation_progress = clampf(1.0 - (_dodge_until - now) / maxf(0.01, duration), 0.0, 1.0)
-			articulated_visual.configure(animation_state, animation_progress, facing)
+			var frame := PortadorVisualPolicy.animation_frame(
+				animation_controller.state,
+				animation_controller.state_progress(),
+				Time.get_ticks_msec() / 1000.0,
+				_dodge_until,
+				dodge_duration,
+				progression.has_skill(&"cunning_step")
+			)
+			articulated_visual.configure(frame["state"], float(frame["progress"]), facing)
 			if articulated_visual.has_method("set_equipped_weapon"):
-				var visual_charge := get_bow_charge_fraction()
-				if weapon_mode == WeaponMode.BOW and animation_controller.state == &"bow_shot":
-					visual_charge = _bow_visual_last_charge
+				var visual_charge := PortadorVisualPolicy.effective_bow_charge(
+					weapon_mode, animation_controller.state,
+					get_bow_charge_fraction(), _bow_visual_last_charge
+				)
 				articulated_visual.call("set_equipped_weapon", weapon_mode, visual_charge)
 	if is_instance_valid(canonical_visual):
-		canonical_visual.visible = show_canonical
-		if show_canonical:
+		canonical_visual.visible = bool(layers["canonical"])
+		if canonical_visual.visible:
 			canonical_visual.configure(animation_controller.state, animation_controller.state_progress(), facing, animation_controller.attack_reference_frame_index())
 	if is_instance_valid(proxy_visual):
-		proxy_visual.visible = not sword_equipped and not rig_ready
-		if not sword_equipped and not rig_ready:
+		proxy_visual.visible = bool(layers["proxy"])
+		if proxy_visual.visible:
 			proxy_visual.configure(animation_controller.state, animation_controller.state_progress(), facing, animation_controller.drawing_index(), weapon_mode == WeaponMode.BOW, get_bow_charge_fraction())
 	if absf(velocity.x) > 15.0 and is_on_floor():
 		var bob := sin(Time.get_ticks_msec() * 0.018) * 2.0
