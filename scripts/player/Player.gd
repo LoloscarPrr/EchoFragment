@@ -299,15 +299,17 @@ func _try_secondary_action(now: float) -> void:
 			_spawn_projectile(fire_scene, 32 + (5 if progression.has_skill(&"sword_edge") else 0), 610.0, 250.0)
 			_attack_locked_until = now + 0.42
 		WeaponMode.DAGGERS:
+			var thrown := DaggerAttackRules.thrown_data(
+				progression.has_skill(&"daggers_flurry"),
+				progression.has_skill(&"daggers_precision")
+			)
 			var slot := WeaponActionRules.ready_dagger_slot(_dagger_ready_at, now)
-			if slot < 0 or not _spend_stamina(8.0):
+			if slot < 0 or not _spend_stamina(float(thrown["stamina"])):
 				return
-			var recharge := 3.05 if progression.has_skill(&"daggers_flurry") else WeaponActionRules.DAGGER_RECHARGE
-			_dagger_ready_at[slot] = now + recharge
-			var blade_damage := 22 + (5 if progression.has_skill(&"daggers_precision") else 0)
+			_dagger_ready_at[slot] = now + float(thrown["recharge"])
 			animation_controller.play_weapon_action(&"daggers_strike")
-			_spawn_projectile(thrown_dagger_scene, blade_damage, 760.0, 180.0)
-			_attack_locked_until = now + 0.21
+			_spawn_projectile(thrown_dagger_scene, int(thrown["damage"]), float(thrown["speed"]), float(thrown["knockback"]))
+			_attack_locked_until = now + float(thrown["lock_seconds"])
 
 
 func _try_guard(now: float) -> void:
@@ -321,12 +323,15 @@ func _try_guard(now: float) -> void:
 			_shield_until = now + WeaponActionRules.SWORD_BLOCK_DURATION
 			_shield_cooldown_until = now + 5.5
 		WeaponMode.STAFF:
-			var cost := 19.0 if progression.has_skill(&"staff_focus") else 25.0
-			if not _spend_stamina(cost):
+			var barrier := StaffAttackRules.barrier_data(
+				progression.has_skill(&"staff_focus"),
+				progression.has_skill(&"staff_channel")
+			)
+			if not _spend_stamina(float(barrier["stamina"])):
 				return
-			_shield_hits = 3
-			_shield_until = now + WeaponActionRules.STAFF_BARRIER_DURATION
-			_shield_cooldown_until = now + (7.0 if progression.has_skill(&"staff_channel") else 9.0)
+			_shield_hits = int(barrier["hits"])
+			_shield_until = now + float(barrier["duration"])
+			_shield_cooldown_until = now + float(barrier["cooldown"])
 		_:
 			return
 	animation_controller.play_weapon_action(&"guard_raise")
@@ -390,30 +395,28 @@ func _attack_sword(now: float) -> void:
 	tween.tween_property(visual, "rotation", 0.0, lock_seconds - 0.07)
 
 func _attack_daggers(now: float) -> void:
-	var dagger_cost := 5.0 if progression.has_skill(&"daggers_flurry") else 8.0
-	if not _spend_stamina(dagger_cost):
+	var flurry := progression.has_skill(&"daggers_flurry")
+	var precision := progression.has_skill(&"daggers_precision")
+	var execution := progression.has_skill(&"daggers_execution")
+	var lunge := progression.has_skill(&"daggers_lunge")
+	var next_step := DaggerAttackRules.next_combo_step(_combo_step, now, _last_attack_time)
+	var attack := DaggerAttackRules.melee_data(next_step, flurry, precision, execution, lunge)
+	if not _spend_stamina(float(attack["stamina"])):
 		return
 	animation_controller.play_weapon_action(&"daggers_strike")
-	if now - _last_attack_time <= 0.38:
-		_combo_step = (_combo_step % 4) + 1
-	else:
-		_combo_step = 1
+	_combo_step = next_step
 	_last_attack_time = now
 	combo_changed.emit(_combo_step)
 
-	hitbox.damage = 9 + (_combo_step * 2)
-	if progression.has_skill(&"daggers_precision"):
-		hitbox.damage += 4
-	if _combo_step == 4 and progression.has_skill(&"daggers_execution"):
-		hitbox.damage += 8
-	hitbox.knockback = 90.0
-	hitbox.position.x = 46.0 * facing
-	_attack_locked_until = now + (0.10 if progression.has_skill(&"daggers_flurry") else 0.14)
+	hitbox.damage = int(attack["damage"])
+	hitbox.knockback = float(attack["knockback"])
+	hitbox.position.x = float(attack["reach"]) * facing
+	_attack_locked_until = now + float(attack["lock_seconds"])
 	hitbox.strike(global_position)
-	velocity.x += facing * (68.0 if progression.has_skill(&"daggers_lunge") else 35.0)
+	velocity.x += facing * float(attack["lunge"])
 
 	var tween := create_tween()
-	tween.tween_property(visual, "rotation", 0.14 * facing * (1 if _combo_step % 2 == 1 else -1), 0.05)
+	tween.tween_property(visual, "rotation", float(attack["visual_angle"]) * facing, 0.05)
 	tween.tween_property(visual, "rotation", 0.0, 0.08)
 
 func _tick_bow_hold(now: float) -> void:
@@ -601,22 +604,20 @@ func _cancel_bow_attack() -> void:
 	_reset_bow_combo()
 
 func _attack_staff(now: float) -> void:
-	var cost := 14.0 if progression.has_skill(&"staff_focus") else 20.0
-	if not _spend_stamina(cost):
+	var spell := StaffAttackRules.spell_data(
+		progression.has_skill(&"staff_focus"),
+		progression.has_skill(&"staff_channel"),
+		progression.has_skill(&"staff_overcharge"),
+		progression.has_skill(&"staff_echo")
+	)
+	if not _spend_stamina(float(spell["stamina"])):
 		return
 	animation_controller.play_weapon_action(&"staff_cast")
 	_combo_step = 0
 	combo_changed.emit(0)
 	_last_attack_time = now
-	_attack_locked_until = now + (0.50 if progression.has_skill(&"staff_channel") else 0.62)
-	var spell_damage := 40 if progression.has_skill(&"staff_overcharge") else 28
-	var spell_knockback := 320.0 if progression.has_skill(&"staff_overcharge") else 230.0
-	var spell_speed := 430.0
-	if progression.has_skill(&"staff_echo"):
-		spell_damage += 10
-		spell_knockback += 90.0
-		spell_speed += 80.0
-	_spawn_projectile(arcane_scene, spell_damage, spell_speed, spell_knockback)
+	_attack_locked_until = now + float(spell["lock_seconds"])
+	_spawn_projectile(arcane_scene, int(spell["damage"]), float(spell["speed"]), float(spell["knockback"]))
 
 	var tween := create_tween()
 	tween.tween_property(visual, "rotation", -0.14 * facing, 0.15)
