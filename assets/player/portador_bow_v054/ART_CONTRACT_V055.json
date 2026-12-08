@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "status": "legacy_reference_not_art_approved",
+  "source_model_id": "UNASSIGNED",
+  "art_review_required": true,
+  "sheets": [
+    {
+      "id": "combo",
+      "path": "res://assets/player/portador_bow_v054/combo.png",
+      "sheet_width": 1344,
+      "sheet_height": 1344,
+      "frame_width": 448,
+      "frame_height": 448,
+      "columns": 3,
+      "rows": 3,
+      "scale": 0.62,
+      "foot_pivot": [
+        224,
+        400
+      ]
+    },
+    {
+      "id": "charged",
+      "path": "res://assets/player/portador_bow_v054/charged.png",
+      "sheet_width": 1344,
+      "sheet_height": 1344,
+      "frame_width": 448,
+      "frame_height": 448,
+      "columns": 3,
+      "rows": 3,
+      "scale": 0.62,
+      "foot_pivot": [
+        224,
+        400
+      ]
+    }
+  ],
+  "animation_coverage": [
+    {
+      "state": "idle_ready",
+      "status": "single_pose"
+    },
+    {
+      "state": "run_forward",
+      "status": "placeholder"
+    },
+    {
+      "state": "bow_punch",
+      "status": "keyframes_only"
+    },
+    {
+      "state": "bow_kick",
+      "status": "keyframes_only"
+    },
+    {
+      "state": "bow_shot",
+      "status": "keyframes_only"
+    },
+    {
+      "state": "bow_draw",
+      "status": "keyframes_only"
+    },
+    {
+      "state": "jump_start",
+      "status": "placeholder"
+    },
+    {
+      "state": "jump_rise",
+      "status": "placeholder"
+    },
+    {
+      "state": "jump_apex",
+      "status": "placeholder"
+    },
+    {
+      "state": "jump_fall",
+      "status": "placeholder"
+    },
+    {
+      "state": "dodge",
+      "status": "placeholder"
+    },
+    {
+      "state": "hit_light",
+      "status": "placeholder"
+    }
+  ]
+}
