@@ -356,8 +356,10 @@ func take_damage(amount: int, source_position := Vector2.ZERO, knockback := 220.
 
 	animation_controller.start_light_hit()
 	var tween := create_tween()
-	tween.tween_property(proxy_visual, "modulate:a", 0.25, 0.05)
-	tween.tween_property(proxy_visual, "modulate:a", 1.0, 0.10)
+	var active_visual: CanvasItem = canonical_visual if weapon_mode == WeaponMode.SWORD else proxy_visual
+	active_visual.modulate.a = 1.0
+	tween.tween_property(active_visual, "modulate:a", 0.25, 0.05)
+	tween.tween_property(active_visual, "modulate:a", 1.0, 0.10)
 
 	if health == 0:
 		die()
@@ -369,6 +371,10 @@ func die() -> void:
 	var tween := create_tween()
 	tween.tween_property(visual, "rotation", 1.45 * facing, 0.35)
 	tween.parallel().tween_property(visual, "modulate:a", 0.35, 0.35)
+	if is_instance_valid(canonical_visual):
+		tween.parallel().tween_property(canonical_visual, "modulate:a", 0.35, 0.35)
+	if is_instance_valid(proxy_visual):
+		tween.parallel().tween_property(proxy_visual, "modulate:a", 0.35, 0.35)
 
 
 func heal(amount: int) -> void:
